@@ -2,6 +2,7 @@ package com.example.bybitbot.service;
 
 import com.example.bybitbot.config.BotConfig;
 import com.example.bybitbot.exchange.bybit.BybitRestClient;
+import com.example.bybitbot.risk.TradePlan;
 
 import java.util.logging.Logger;
 
@@ -30,6 +31,16 @@ public final class TradingService {
         return bybit.postPrivate("/v5/order/create", orderJson);
     }
 
+    public String placePlannedMarketOrder(TradePlan plan) throws Exception {
+        String orderJson = marketOrderJson(plan);
+        if (config.dryRun()) {
+            LOGGER.info("Dry-run planned order: " + plan);
+            return "BYBIT_DRY_RUN=true, order was not sent:" + System.lineSeparator() + orderJson;
+        }
+        LOGGER.warning("Sending LIVE planned market order: " + plan);
+        return bybit.postPrivate("/v5/order/create", orderJson);
+    }
+
     public String marketOrderJson(String side) {
         return marketOrderJson(config.symbol(), side);
     }
@@ -44,7 +55,23 @@ public final class TradingService {
                 + "}";
     }
 
+    public String marketOrderJson(TradePlan plan) {
+        return "{"
+                + "\"category\":\"" + jsonEscape(config.category()) + "\","
+                + "\"symbol\":\"" + jsonEscape(plan.symbol()) + "\","
+                + "\"side\":\"" + jsonEscape(plan.side()) + "\","
+                + "\"orderType\":\"Market\","
+                + "\"qty\":\"" + jsonEscape(formatNumber(plan.quantity())) + "\","
+                + "\"stopLoss\":\"" + jsonEscape(formatNumber(plan.stopLoss())) + "\","
+                + "\"takeProfit\":\"" + jsonEscape(formatNumber(plan.takeProfit())) + "\""
+                + "}";
+    }
+
     private static String jsonEscape(String value) {
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private static String formatNumber(double value) {
+        return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 }

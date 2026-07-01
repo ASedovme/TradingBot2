@@ -45,6 +45,18 @@ public final class StrategyResult {
         return close;
     }
 
+    public double emaFast() {
+        return emaFast;
+    }
+
+    public double emaSlow() {
+        return emaSlow;
+    }
+
+    public int candleCount() {
+        return candleCount;
+    }
+
     public double score() {
         if (close == 0.0) {
             return 0.0;

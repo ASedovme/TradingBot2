@@ -73,6 +73,10 @@ public final class EmaCrossoverStrategy {
     }
 
     private List<Candle> fetchCandles(String symbol) throws Exception {
+        return loadCandles(symbol);
+    }
+
+    public List<Candle> loadCandles(String symbol) throws Exception {
         String body = bybit.getPublic("/v5/market/kline", Map.of(
                 "category", config.category(),
                 "symbol", symbol,
@@ -83,6 +87,10 @@ public final class EmaCrossoverStrategy {
         candles.sort(Comparator.comparingLong(Candle::startMillis));
         LOGGER.fine("Loaded candles: symbol=" + symbol + ", count=" + candles.size());
         return candles;
+    }
+
+    public static double[] emaValues(List<Double> values, int period) {
+        return ema(values, period);
     }
 
     private static List<Candle> parseCandles(String body) {

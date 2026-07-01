@@ -17,6 +17,14 @@ public final class BotConfig {
     private final String symbol;
     private final List<String> symbols;
     private final String orderQty;
+    private final boolean riskSizingEnabled;
+    private final double accountEquityUsdt;
+    private final double riskPerTradePct;
+    private final double stopLossPct;
+    private final double takeProfitPct;
+    private final double minSignalScore;
+    private final double minOrderQty;
+    private final double maxOrderQty;
     private final long recvWindowMillis;
     private final String strategyInterval;
     private final int emaFastPeriod;
@@ -27,6 +35,11 @@ public final class BotConfig {
     private final String telegramBotToken;
     private final String telegramChatId;
     private final boolean telegramEnabled;
+    private final boolean databaseEnabled;
+    private final boolean databaseAutoCreate;
+    private final String databaseUrl;
+    private final String databaseUser;
+    private final String databasePassword;
 
     private BotConfig(
             String apiKey,
@@ -37,6 +50,14 @@ public final class BotConfig {
             String symbol,
             List<String> symbols,
             String orderQty,
+            boolean riskSizingEnabled,
+            double accountEquityUsdt,
+            double riskPerTradePct,
+            double stopLossPct,
+            double takeProfitPct,
+            double minSignalScore,
+            double minOrderQty,
+            double maxOrderQty,
             long recvWindowMillis,
             String strategyInterval,
             int emaFastPeriod,
@@ -46,7 +67,12 @@ public final class BotConfig {
             String logFile,
             String telegramBotToken,
             String telegramChatId,
-            boolean telegramEnabled
+            boolean telegramEnabled,
+            boolean databaseEnabled,
+            boolean databaseAutoCreate,
+            String databaseUrl,
+            String databaseUser,
+            String databasePassword
     ) {
         this.apiKey = apiKey;
         this.apiSecret = apiSecret;
@@ -56,6 +82,14 @@ public final class BotConfig {
         this.symbol = symbol;
         this.symbols = symbols;
         this.orderQty = orderQty;
+        this.riskSizingEnabled = riskSizingEnabled;
+        this.accountEquityUsdt = accountEquityUsdt;
+        this.riskPerTradePct = riskPerTradePct;
+        this.stopLossPct = stopLossPct;
+        this.takeProfitPct = takeProfitPct;
+        this.minSignalScore = minSignalScore;
+        this.minOrderQty = minOrderQty;
+        this.maxOrderQty = maxOrderQty;
         this.recvWindowMillis = recvWindowMillis;
         this.strategyInterval = strategyInterval;
         this.emaFastPeriod = emaFastPeriod;
@@ -66,6 +100,11 @@ public final class BotConfig {
         this.telegramBotToken = telegramBotToken;
         this.telegramChatId = telegramChatId;
         this.telegramEnabled = telegramEnabled;
+        this.databaseEnabled = databaseEnabled;
+        this.databaseAutoCreate = databaseAutoCreate;
+        this.databaseUrl = databaseUrl;
+        this.databaseUser = databaseUser;
+        this.databasePassword = databasePassword;
     }
 
     public static BotConfig fromEnvironment() {
@@ -85,6 +124,14 @@ public final class BotConfig {
                 symbol,
                 readSymbols("BYBIT_SYMBOLS", symbol),
                 read("BYBIT_ORDER_QTY", "0.001"),
+                readBoolean("RISK_SIZING_ENABLED", true),
+                readDouble("ACCOUNT_EQUITY_USDT", 100.0),
+                readDouble("RISK_PER_TRADE_PCT", 0.5),
+                readDouble("STOP_LOSS_PCT", 0.7),
+                readDouble("TAKE_PROFIT_PCT", 1.2),
+                readDouble("MIN_SIGNAL_SCORE", 0.001),
+                readDouble("MIN_ORDER_QTY", 0.001),
+                readDouble("MAX_ORDER_QTY", 0.01),
                 readLong("BYBIT_RECV_WINDOW_MS", 5000),
                 read("BYBIT_STRATEGY_INTERVAL", "15"),
                 emaFastPeriod,
@@ -94,7 +141,12 @@ public final class BotConfig {
                 read("BYBIT_LOG_FILE", ""),
                 read("TELEGRAM_BOT_TOKEN", ""),
                 read("TELEGRAM_CHAT_ID", ""),
-                readBoolean("TELEGRAM_ENABLED", true)
+                readBoolean("TELEGRAM_ENABLED", true),
+                readBoolean("DB_ENABLED", false),
+                readBoolean("DB_AUTO_CREATE", true),
+                read("DB_URL", ""),
+                read("DB_USER", ""),
+                read("DB_PASSWORD", "")
         );
     }
 
@@ -134,6 +186,38 @@ public final class BotConfig {
 
     public String orderQty() {
         return orderQty;
+    }
+
+    public boolean riskSizingEnabled() {
+        return riskSizingEnabled;
+    }
+
+    public double accountEquityUsdt() {
+        return accountEquityUsdt;
+    }
+
+    public double riskPerTradePct() {
+        return riskPerTradePct;
+    }
+
+    public double stopLossPct() {
+        return stopLossPct;
+    }
+
+    public double takeProfitPct() {
+        return takeProfitPct;
+    }
+
+    public double minSignalScore() {
+        return minSignalScore;
+    }
+
+    public double minOrderQty() {
+        return minOrderQty;
+    }
+
+    public double maxOrderQty() {
+        return maxOrderQty;
     }
 
     public long recvWindowMillis() {
@@ -180,6 +264,30 @@ public final class BotConfig {
         return telegramEnabled && !telegramBotToken.isBlank() && !telegramChatId.isBlank();
     }
 
+    public boolean databaseEnabled() {
+        return databaseEnabled;
+    }
+
+    public boolean databaseAutoCreate() {
+        return databaseAutoCreate;
+    }
+
+    public String databaseUrl() {
+        return databaseUrl;
+    }
+
+    public String databaseUser() {
+        return databaseUser;
+    }
+
+    public String databasePassword() {
+        return databasePassword;
+    }
+
+    public boolean databaseConfigured() {
+        return databaseEnabled && !databaseUrl.isBlank();
+    }
+
     private static String read(String name, String defaultValue) {
         String value = System.getenv(name);
         return value == null || value.isBlank() ? defaultValue : value.trim();
@@ -196,6 +304,10 @@ public final class BotConfig {
 
     private static long readLong(String name, long defaultValue) {
         return Long.parseLong(read(name, String.valueOf(defaultValue)));
+    }
+
+    private static double readDouble(String name, double defaultValue) {
+        return Double.parseDouble(read(name, String.valueOf(defaultValue)));
     }
 
     private static List<String> readSymbols(String name, String defaultSymbol) {

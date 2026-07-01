@@ -13,10 +13,13 @@
 ```text
 src/main/java/com/example/bybitbot
 ├── app              # точка входа и CLI-команды
+├── backtest         # быстрый прогон стратегии по свечам
 ├── config           # загрузка настроек из окружения
+├── database         # SQL-сохранение сигналов, сканов и ордеров
 ├── exchange/bybit   # REST-клиент Bybit V5
 ├── model            # доменные модели и enum-ы
 ├── notification     # Telegram и другие уведомления
+├── risk             # риск-менеджмент и план сделки
 ├── service          # сценарии исполнения сделок
 └── strategy         # торговые стратегии и результаты сигналов
 ```
@@ -37,6 +40,14 @@ $env:BYBIT_CATEGORY="linear"
 $env:BYBIT_SYMBOL="BTCUSDT"
 $env:BYBIT_SYMBOLS="BTCUSDT,ETHUSDT,SOLUSDT,XRPUSDT"
 $env:BYBIT_ORDER_QTY="0.001"
+$env:RISK_SIZING_ENABLED="true"
+$env:ACCOUNT_EQUITY_USDT="100"
+$env:RISK_PER_TRADE_PCT="0.5"
+$env:STOP_LOSS_PCT="0.7"
+$env:TAKE_PROFIT_PCT="1.2"
+$env:MIN_SIGNAL_SCORE="0.001"
+$env:MIN_ORDER_QTY="0.001"
+$env:MAX_ORDER_QTY="0.01"
 $env:BYBIT_STRATEGY_INTERVAL="15"
 $env:BYBIT_EMA_FAST="20"
 $env:BYBIT_EMA_SLOW="50"
@@ -45,6 +56,11 @@ $env:BYBIT_LOG_FILE="logs/bybit-bot.log"
 $env:TELEGRAM_ENABLED="true"
 $env:TELEGRAM_BOT_TOKEN="telegram_bot_token"
 $env:TELEGRAM_CHAT_ID="telegram_chat_id"
+$env:DB_ENABLED="false"
+$env:DB_AUTO_CREATE="true"
+$env:DB_URL="jdbc:postgresql://localhost:5432/bybit_bot"
+$env:DB_USER="postgres"
+$env:DB_PASSWORD="postgres_password"
 ```
 
 ## Запуск
@@ -91,6 +107,12 @@ mvn exec:java -Dexec.args="run-strategy"
 mvn exec:java -Dexec.args="run-best"
 ```
 
+Быстрый backtest текущей EMA-стратегии по загруженным свечам:
+
+```powershell
+mvn exec:java -Dexec.args="backtest"
+```
+
 Отправить market-ордер можно только если явно выключить dry-run:
 
 ```powershell
@@ -108,7 +130,21 @@ mvn exec:java -Dexec.args="place-market Buy"
 - Лучшая пара выбирается среди `BYBIT_SYMBOLS` по максимальному `abs(EMA fast - EMA slow) / close`, но только пары с `BUY` или `SELL` могут быть отправлены в исполнение.
 - Логи настраиваются через `BYBIT_LOG_LEVEL` (`INFO`, `FINE`, `WARNING`) и опциональный `BYBIT_LOG_FILE`.
 - Telegram-уведомления отправляются для `signal`, `scan`, `run-strategy` и `run-best`, если заданы `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID`.
+- SQL-сохранение включается через `DB_ENABLED=true`. Таблицы создаются автоматически, если `DB_AUTO_CREATE=true`, или вручную через `sql/schema.sql`.
+- Риск-менеджмент считает qty от `ACCOUNT_EQUITY_USDT`, `RISK_PER_TRADE_PCT` и `STOP_LOSS_PCT`, затем ограничивает его через `MIN_ORDER_QTY`/`MAX_ORDER_QTY`.
+- В planned market order добавляются `stopLoss` и `takeProfit`.
+- Слабые сигналы блокируются через `MIN_SIGNAL_SCORE`.
 - Это технический каркас, не финансовая рекомендация.
+
+## Что улучшать перед реальной торговлей
+
+- Risk management: риск на сделку `0.25-0.5%`, дневной лимит убытка, запрет усреднения без плана.
+- Position sizing: размер позиции считать от баланса, стопа и допустимого риска, а не фиксированным `BYBIT_ORDER_QTY`.
+- Stop-loss и take-profit: бот должен выставлять защитные ордера сразу после входа.
+- Backtest: прогонять стратегию на истории и сохранять сделки в SQL до запуска на реальных деньгах.
+- Paper trading/testnet: минимум несколько недель без реального капитала.
+- Метрики: win rate, profit factor, max drawdown, средняя прибыль/убыток, комиссии и проскальзывание.
+- Фильтры: не торговать во флете, при низком объеме, перед резкими новостями и после серии убытков.
 
 ## Источники
 
